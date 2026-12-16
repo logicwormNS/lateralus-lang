@@ -1,0 +1,88 @@
+// ===================================================================
+// stdlib/ext_gcd.ltl
+// -------------------------------------------------------------------
+// Extended Euclidean algorithm: for integers a and b, compute
+// g = gcd(a, b) together with the Bézout coefficients x and y
+// satisfying Bézout's identity:
+//
+//     a * x + b * y = g
+//
+//   egcd(a, b)           — returns [g, x, y]
+//   ext_gcd_only(a, b)   — returns just g
+//   mod_inverse(a, m)    — a^-1 mod m, or -1 when gcd(a, m) != 1
+//   is_coprime(a, b)     — true when gcd(a, b) == 1
+//
+// The loop is the non-recursive state-transition form: the triple
+// (old_r, old_s, old_t) is carried forward by the quotient at each
+// Euclidean division step, so no call stack grows with the inputs.
+// Signs are normalized up front and re-applied to the coefficients
+// at the end, so negative inputs satisfy the same identity.
+// ===================================================================
+
+pub fn egcd(a: int, b: int) {
+    let mut sa = 1
+    if a < 0 {
+        sa = 0 - 1
+    }
+    let mut sb = 1
+    if b < 0 {
+        sb = 0 - 1
+    }
+    let mut aa = a
+    if aa < 0 {
+        aa = 0 - aa
+    }
+    let mut bb = b
+    if bb < 0 {
+        bb = 0 - bb
+    }
+
+    let mut old_r = aa
+    let mut r = bb
+    let mut old_s = 1
+    let mut s = 0
+    let mut old_t = 0
+    let mut t = 1
+    while r != 0 {
+        let q = old_r / r
+        let next_r = old_r - q * r
+        old_r = r
+        r = next_r
+        let next_s = old_s - q * s
+        old_s = s
+        s = next_s
+        let next_t = old_t - q * t
+        old_t = t
+        t = next_t
+    }
+    return [old_r, old_s * sa, old_t * sb]
+}
+
+pub fn ext_gcd_only(a: int, b: int) -> int {
+    let res = egcd(a, b)
+    return res[0]
+}
+
+pub fn is_coprime(a: int, b: int) -> bool {
+    return ext_gcd_only(a, b) == 1
+}
+
+// Modular multiplicative inverse: the x with a * x ≡ 1 (mod m),
+// normalized into 0..m-1. Returns -1 when a has no inverse mod m
+// (exactly when gcd(a, m) != 1), so callers can branch on the
+// failure flag instead of catching an error.
+pub fn mod_inverse(a: int, m: int) -> int {
+    let mut am = a % m
+    if am < 0 {
+        am = am + m
+    }
+    let res = egcd(am, m)
+    if res[0] != 1 {
+        return 0 - 1
+    }
+    let mut x = res[1] % m
+    if x < 0 {
+        x = x + m
+    }
+    return x
+}
